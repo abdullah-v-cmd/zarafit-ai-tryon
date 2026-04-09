@@ -206,7 +206,7 @@ def remove_background(img: Image.Image) -> Image.Image:
         out_data = remove(buf_in.read())
         result = Image.open(io.BytesIO(out_data)).convert("RGBA")
         return result
-    except Exception as e:
+    except (Exception, SystemExit) as e:
         logger.warning(f"rembg failed: {e}, using fallback")
         return img.convert("RGBA")
 
@@ -310,7 +310,7 @@ def try_on_via_gradio(person_img: Image.Image, cloth_img: Image.Image) -> Option
         from gradio_client import Client, handle_file
         import tempfile
 
-        client = Client("yisol/IDM-VTON", hf_token=None)
+        client = Client("yisol/IDM-VTON")
 
         with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as f1:
             person_img.convert("RGB").save(f1.name, "JPEG")
