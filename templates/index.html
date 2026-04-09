@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ZaraFit – AI Virtual Try-On</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root{
+      --primary:#1a1a2e;--secondary:#16213e;--accent:#e94560;--gold:#c9a96e;
+      --light:#f5f5f5;--glass:rgba(255,255,255,0.08);--glow:#e94560;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Inter',sans-serif;background:var(--primary);color:#fff;min-height:100vh;overflow-x:hidden;}
+
+    /* ── PARTICLES ── */
+    #particles{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:hidden;}
+    .particle{position:absolute;border-radius:50%;animation:float linear infinite;opacity:0;}
+    @keyframes float{0%{transform:translateY(100vh) scale(0);opacity:0}10%{opacity:.6}90%{opacity:.3}100%{transform:translateY(-10vh) scale(1);opacity:0}}
+
+    /* ── NAVBAR ── */
+    nav{position:sticky;top:0;z-index:100;background:rgba(26,26,46,.95);backdrop-filter:blur(20px);
+        border-bottom:1px solid rgba(233,69,96,.3);padding:0 5%;}
+    .nav-inner{max-width:1400px;margin:auto;display:flex;align-items:center;justify-content:space-between;height:70px;}
+    .logo{display:flex;align-items:center;gap:12px;font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:700;}
+    .logo-icon{width:42px;height:42px;background:linear-gradient(135deg,var(--accent),var(--gold));
+               border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;}
+    .logo span{background:linear-gradient(135deg,#fff,var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+    .nav-badge{background:linear-gradient(135deg,var(--accent),#ff6b6b);padding:3px 10px;border-radius:20px;
+               font-size:.7rem;font-weight:700;letter-spacing:1px;-webkit-text-fill-color:#fff;color:#fff;margin-left:8px;}
+    .nav-links{display:flex;gap:30px;}
+    .nav-links a{color:rgba(255,255,255,.7);text-decoration:none;font-size:.9rem;font-weight:500;
+                 transition:color .3s;display:flex;align-items:center;gap:6px;}
+    .nav-links a:hover{color:var(--gold);}
+    .nav-cta{background:linear-gradient(135deg,var(--accent),#c0392b);border:none;color:#fff;
+             padding:10px 24px;border-radius:25px;font-weight:600;cursor:pointer;font-size:.9rem;
+             transition:all .3s;box-shadow:0 4px 15px rgba(233,69,96,.4);}
+    .nav-cta:hover{transform:translateY(-2px);box-shadow:0 6px 25px rgba(233,69,96,.6);}
+
+    /* ── HERO ── */
+    .hero{position:relative;z-index:1;text-align:center;padding:80px 5% 60px;}
+    .hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(233,69,96,.15);
+                border:1px solid rgba(233,69,96,.4);padding:8px 20px;border-radius:30px;margin-bottom:24px;
+                font-size:.85rem;color:var(--gold);letter-spacing:1px;}
+    .hero h1{font-family:'Playfair Display',serif;font-size:clamp(2.5rem,6vw,4.5rem);font-weight:700;line-height:1.1;
+             background:linear-gradient(135deg,#fff 30%,var(--gold) 70%,var(--accent));
+             -webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:20px;}
+    .hero p{font-size:1.15rem;color:rgba(255,255,255,.65);max-width:600px;margin:0 auto 40px;line-height:1.7;}
+    .hero-stats{display:flex;justify-content:center;gap:50px;margin-top:40px;flex-wrap:wrap;}
+    .stat{text-align:center;}
+    .stat-num{font-size:2rem;font-weight:700;background:linear-gradient(135deg,var(--gold),var(--accent));
+              -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+    .stat-label{font-size:.8rem;color:rgba(255,255,255,.5);margin-top:4px;letter-spacing:1px;text-transform:uppercase;}
+
+    /* ── MAIN LAYOUT ── */
+    .main-container{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:0 5% 80px;}
+    .app-grid{display:grid;grid-template-columns:340px 1fr 300px;gap:24px;align-items:start;}
+    @media(max-width:1100px){.app-grid{grid-template-columns:1fr;}}
+
+    /* ── PANELS ── */
+    .panel{background:var(--glass);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.1);
+           border-radius:20px;padding:24px;transition:border-color .3s;}
+    .panel:hover{border-color:rgba(233,69,96,.3);}
+    .panel-header{display:flex;align-items:center;gap:10px;margin-bottom:20px;padding-bottom:16px;
+                  border-bottom:1px solid rgba(255,255,255,.08);}
+    .panel-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--gold));
+                border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.9rem;}
+    .panel-title{font-size:1rem;font-weight:700;letter-spacing:.5px;}
+    .panel-subtitle{font-size:.75rem;color:rgba(255,255,255,.4);margin-top:2px;}
+
+    /* ── UPLOAD ZONE ── */
+    .upload-zone{border:2px dashed rgba(255,255,255,.2);border-radius:16px;padding:30px 20px;
+                 text-align:center;cursor:pointer;transition:all .3s;position:relative;overflow:hidden;}
+    .upload-zone:hover,.upload-zone.drag-over{border-color:var(--accent);background:rgba(233,69,96,.05);}
+    .upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+    .upload-icon{font-size:2.5rem;margin-bottom:12px;background:linear-gradient(135deg,var(--accent),var(--gold));
+                 -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+    .upload-text{font-size:.9rem;color:rgba(255,255,255,.7);margin-bottom:6px;}
+    .upload-hint{font-size:.75rem;color:rgba(255,255,255,.3);}
+    .preview-img{width:100%;max-height:250px;object-fit:cover;border-radius:12px;display:none;margin-top:12px;}
+
+    /* ── CAMERA ── */
+    .camera-section{margin-top:16px;}
+    .camera-btn{width:100%;padding:12px;border:1px solid rgba(255,255,255,.15);border-radius:12px;
+                background:transparent;color:#fff;cursor:pointer;font-size:.9rem;font-weight:500;
+                display:flex;align-items:center;justify-content:center;gap:8px;transition:all .3s;}
+    .camera-btn:hover{background:rgba(255,255,255,.08);border-color:var(--gold);}
+    .camera-btn.active{background:rgba(233,69,96,.2);border-color:var(--accent);}
+    #videoPreview{width:100%;border-radius:12px;display:none;max-height:220px;object-fit:cover;
+                  border:2px solid var(--accent);margin-top:10px;}
+    .capture-btn{width:100%;padding:12px;background:linear-gradient(135deg,var(--accent),#c0392b);
+                 border:none;border-radius:12px;color:#fff;font-weight:700;cursor:pointer;
+                 margin-top:8px;font-size:.95rem;display:none;transition:all .3s;}
+    .capture-btn:hover{transform:translateY(-1px);box-shadow:0 4px 15px rgba(233,69,96,.5);}
+
+    /* ── TRY-ON BUTTON ── */
+    .tryon-btn{width:100%;padding:16px;background:linear-gradient(135deg,var(--accent),var(--gold));
+               border:none;border-radius:14px;color:#fff;font-size:1.1rem;font-weight:700;cursor:pointer;
+               margin-top:16px;transition:all .3s;display:flex;align-items:center;justify-content:center;
+               gap:10px;box-shadow:0 4px 20px rgba(233,69,96,.4);letter-spacing:.5px;}
+    .tryon-btn:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(233,69,96,.6);}
+    .tryon-btn:disabled{opacity:.5;transform:none;cursor:not-allowed;}
+
+    /* ── RESULT PANEL ── */
+    .result-panel{min-height:500px;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+    .result-placeholder{text-align:center;color:rgba(255,255,255,.25);}
+    .result-placeholder i{font-size:4rem;margin-bottom:16px;display:block;}
+    .result-placeholder p{font-size:.95rem;line-height:1.6;}
+    #resultImage{width:100%;max-height:560px;object-fit:contain;border-radius:16px;display:none;
+                 box-shadow:0 20px 60px rgba(0,0,0,.5);}
+    .result-actions{width:100%;display:none;margin-top:16px;gap:10px;flex-wrap:wrap;}
+    .action-btn{flex:1;min-width:120px;padding:12px;border:1px solid rgba(255,255,255,.2);border-radius:12px;
+                background:transparent;color:#fff;cursor:pointer;font-size:.85rem;font-weight:600;
+                transition:all .3s;display:flex;align-items:center;justify-content:center;gap:6px;}
+    .action-btn:hover{background:rgba(255,255,255,.1);}
+    .action-btn.primary{background:linear-gradient(135deg,var(--accent),#c0392b);border-color:transparent;}
+
+    /* ── LOADING OVERLAY ── */
+    .loading-overlay{position:absolute;inset:0;background:rgba(26,26,46,.9);border-radius:20px;
+                     display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;z-index:10;}
+    .loading-overlay.active{display:flex;}
+    .spinner{width:60px;height:60px;border:3px solid rgba(255,255,255,.1);
+             border-top:3px solid var(--accent);border-radius:50%;animation:spin 1s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .loading-text{font-size:.95rem;color:rgba(255,255,255,.7);text-align:center;}
+    .loading-step{font-size:.8rem;color:var(--gold);margin-top:4px;}
+    .progress-bar{width:200px;height:4px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden;}
+    .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));
+                   border-radius:2px;width:0%;transition:width .4s ease;}
+
+    /* ── CATALOG ── */
+    .catalog-panel{grid-column:1 / -1;}
+    .catalog-tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;}
+    .tab-btn{padding:8px 18px;border:1px solid rgba(255,255,255,.15);border-radius:20px;
+             background:transparent;color:rgba(255,255,255,.6);cursor:pointer;font-size:.85rem;
+             font-weight:500;transition:all .3s;}
+    .tab-btn:hover,.tab-btn.active{background:linear-gradient(135deg,var(--accent),#c0392b);
+             border-color:transparent;color:#fff;}
+    .search-box{position:relative;margin-bottom:20px;}
+    .search-box input{width:100%;padding:12px 16px 12px 44px;background:rgba(255,255,255,.06);
+                      border:1px solid rgba(255,255,255,.1);border-radius:12px;color:#fff;
+                      font-size:.9rem;outline:none;transition:all .3s;}
+    .search-box input:focus{border-color:var(--accent);background:rgba(233,69,96,.05);}
+    .search-box i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:rgba(255,255,255,.3);}
+
+    /* ── CLOTH SLIDER ── */
+    .cloth-slider-wrapper{position:relative;overflow:hidden;}
+    .cloth-slider{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;
+                  padding:8px 4px 16px;scrollbar-width:thin;scrollbar-color:var(--accent) transparent;}
+    .cloth-slider::-webkit-scrollbar{height:4px;}
+    .cloth-slider::-webkit-scrollbar-thumb{background:var(--accent);border-radius:2px;}
+    .cloth-card{flex:0 0 180px;scroll-snap-align:start;background:rgba(255,255,255,.05);
+                border:2px solid rgba(255,255,255,.08);border-radius:16px;overflow:hidden;
+                cursor:pointer;transition:all .3s;position:relative;}
+    .cloth-card:hover{border-color:var(--gold);transform:translateY(-4px);box-shadow:0 12px 30px rgba(0,0,0,.4);}
+    .cloth-card.selected{border-color:var(--accent);box-shadow:0 0 0 3px rgba(233,69,96,.3);}
+    .cloth-card-img{width:100%;height:200px;object-fit:cover;background:#1a1a2e;}
+    .cloth-card-body{padding:12px;}
+    .cloth-card-name{font-size:.85rem;font-weight:600;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .cloth-card-brand{font-size:.75rem;color:rgba(255,255,255,.4);}
+    .cloth-card-price{font-size:.8rem;color:var(--gold);font-weight:700;margin-top:4px;}
+    .cloth-card-badge{position:absolute;top:8px;right:8px;background:var(--accent);color:#fff;
+                      font-size:.65rem;padding:3px 8px;border-radius:10px;font-weight:700;}
+    .cloth-selected-check{position:absolute;top:8px;left:8px;width:24px;height:24px;
+                          background:var(--accent);border-radius:50%;display:none;
+                          align-items:center;justify-content:center;font-size:.7rem;}
+    .cloth-card.selected .cloth-selected-check{display:flex;}
+    .slider-nav{display:flex;gap:8px;justify-content:flex-end;margin-top:8px;}
+    .slider-nav button{width:34px;height:34px;border:1px solid rgba(255,255,255,.15);border-radius:50%;
+                       background:transparent;color:#fff;cursor:pointer;transition:all .3s;}
+    .slider-nav button:hover{background:var(--accent);border-color:var(--accent);}
+
+    /* ── CUSTOM CLOTH UPLOAD ── */
+    .custom-cloth-section{margin-top:20px;padding-top:20px;border-top:1px solid rgba(255,255,255,.08);}
+    .uploaded-cloths{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;}
+    .uploaded-cloth-item{position:relative;width:80px;height:80px;border-radius:10px;overflow:hidden;
+                         cursor:pointer;border:2px solid rgba(255,255,255,.15);transition:all .3s;}
+    .uploaded-cloth-item:hover,.uploaded-cloth-item.selected{border-color:var(--accent);}
+    .uploaded-cloth-item img{width:100%;height:100%;object-fit:cover;}
+    .uploaded-cloth-item .remove-cloth{position:absolute;top:2px;right:2px;width:18px;height:18px;
+                                        background:var(--accent);border-radius:50%;border:none;color:#fff;
+                                        cursor:pointer;font-size:.6rem;display:flex;align-items:center;justify-content:center;}
+
+    /* ── RIGHT PANEL ── */
+    .info-card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+               border-radius:14px;padding:16px;margin-bottom:16px;}
+    .info-card h4{font-size:.85rem;font-weight:700;margin-bottom:10px;color:var(--gold);}
+    .info-row{display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:8px;
+              color:rgba(255,255,255,.6);}
+    .info-row span:last-child{color:#fff;font-weight:500;}
+    .tag-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+    .tag{background:rgba(233,69,96,.15);border:1px solid rgba(233,69,96,.3);color:var(--accent);
+         font-size:.7rem;padding:3px 10px;border-radius:10px;}
+    .tips-list{list-style:none;}
+    .tips-list li{font-size:.8rem;color:rgba(255,255,255,.55);padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);
+                  display:flex;align-items:center;gap:8px;}
+    .tips-list li:last-child{border-bottom:none;}
+    .tips-list li i{color:var(--gold);width:16px;}
+
+    /* ── HISTORY ── */
+    .history-grid{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;}
+    .history-item{width:70px;height:90px;border-radius:10px;overflow:hidden;cursor:pointer;
+                  border:2px solid rgba(255,255,255,.1);transition:all .3s;}
+    .history-item:hover{border-color:var(--accent);}
+    .history-item img{width:100%;height:100%;object-fit:cover;}
+
+    /* ── TOAST ── */
+    .toast-container{position:fixed;bottom:30px;right:30px;z-index:1000;display:flex;flex-direction:column;gap:10px;}
+    .toast{background:rgba(30,30,50,.95);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.1);
+           padding:14px 20px;border-radius:12px;font-size:.85rem;display:flex;align-items:center;gap:10px;
+           transform:translateX(120%);transition:transform .4s ease;max-width:320px;}
+    .toast.show{transform:translateX(0);}
+    .toast.success{border-left:3px solid #27ae60;}
+    .toast.error{border-left:3px solid var(--accent);}
+    .toast.info{border-left:3px solid var(--gold);}
+
+    /* ── FOOTER ── */
+    footer{position:relative;z-index:1;text-align:center;padding:30px;
+           border-top:1px solid rgba(255,255,255,.06);color:rgba(255,255,255,.3);font-size:.8rem;}
+    footer span{color:var(--accent);}
+
+    /* ── PULSE ANIMATION ── */
+    @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(233,69,96,.4)}50%{box-shadow:0 0 0 10px rgba(233,69,96,0)}}
+    .pulse{animation:pulse 2s infinite;}
+
+    /* ── GLOW TEXT ── */
+    .glow{text-shadow:0 0 20px rgba(233,69,96,.5);}
+
+    /* ── SELECTED CLOTH DISPLAY ── */
+    .selected-cloth-preview{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+                             border-radius:12px;padding:12px;margin-top:12px;display:none;
+                             flex-direction:row;align-items:center;gap:12px;}
+    .selected-cloth-preview img{width:60px;height:80px;object-fit:cover;border-radius:8px;}
+    .selected-cloth-info h5{font-size:.9rem;font-weight:600;}
+    .selected-cloth-info p{font-size:.75rem;color:rgba(255,255,255,.4);margin-top:2px;}
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:768px){
+      .hero{padding:50px 5% 40px;}
+      .hero-stats{gap:30px;}
+      .nav-links{display:none;}
+    }
+  </style>
+</head>
+<body>
+
+<!-- Particle Background -->
+<div id="particles"></div>
+
+<!-- Navbar -->
+<nav>
+  <div class="nav-inner">
+    <div class="logo">
+      <div class="logo-icon"><i class="fas fa-tshirt"></i></div>
+      <span>ZaraFit</span>
+      <span class="nav-badge">AI PRO</span>
+    </div>
+    <div class="nav-links">
+      <a href="#tryon"><i class="fas fa-magic"></i> Try-On Studio</a>
+      <a href="#catalog"><i class="fas fa-store"></i> Catalog</a>
+      <a href="#history"><i class="fas fa-history"></i> History</a>
+    </div>
+    <button class="nav-cta" onclick="scrollToTryon()"><i class="fas fa-camera"></i>&nbsp; Start Try-On</button>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-badge"><i class="fas fa-sparkles"></i> POWERED BY IDM-VTON AI MODEL</div>
+  <h1>Try On Any Outfit<br/>Instantly with AI</h1>
+  <p>Upload your photo or use live camera. Browse thousands of outfits and see yourself wearing them in seconds — no fitting room needed.</p>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-num">IDM-VTON</div><div class="stat-label">AI Model</div></div>
+    <div class="stat"><div class="stat-num">10K+</div><div class="stat-label">Outfits</div></div>
+    <div class="stat"><div class="stat-num">&lt;30s</div><div class="stat-label">Try-On Speed</div></div>
+    <div class="stat"><div class="stat-num">99%</div><div class="stat-label">Accuracy</div></div>
+  </div>
+</section>
+
+<!-- Main App -->
+<main class="main-container" id="tryon">
+  <div class="app-grid">
+
+    <!-- LEFT: Person Upload -->
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-icon"><i class="fas fa-user"></i></div>
+          <div>
+            <div class="panel-title">Your Photo</div>
+            <div class="panel-subtitle">Upload or use live camera</div>
+          </div>
+        </div>
+
+        <!-- Upload Zone -->
+        <div class="upload-zone" id="personUploadZone">
+          <input type="file" accept="image/*" id="personFileInput" onchange="handlePersonUpload(event)"/>
+          <div class="upload-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+          <div class="upload-text">Drop your photo here</div>
+          <div class="upload-hint">JPG, PNG, WEBP • Max 10MB</div>
+          <img id="personPreview" class="preview-img" alt="Person Preview"/>
+        </div>
+
+        <!-- Camera Section -->
+        <div class="camera-section">
+          <button class="camera-btn" id="cameraToggleBtn" onclick="toggleCamera()">
+            <i class="fas fa-camera"></i> Use Live Camera
+          </button>
+          <video id="videoPreview" autoplay playsinline muted></video>
+          <button class="capture-btn" id="captureBtn" onclick="captureFrame()">
+            <i class="fas fa-circle"></i> Capture Photo
+          </button>
+        </div>
+
+        <!-- Person Info -->
+        <div id="personInfo" style="display:none;margin-top:12px;">
+          <div class="info-row">
+            <span><i class="fas fa-check-circle" style="color:#27ae60"></i> Photo loaded</span>
+            <span id="personDimensions">—</span>
+          </div>
+        </div>
+
+        <!-- Try-On Button -->
+        <button class="tryon-btn pulse" id="tryonBtn" onclick="startTryon()" disabled>
+          <i class="fas fa-magic"></i> AI Virtual Try-On
+        </button>
+      </div>
+    </div>
+
+    <!-- CENTER: Result -->
+    <div style="position:relative;">
+      <div class="panel result-panel" id="resultPanel">
+        <div class="loading-overlay" id="loadingOverlay">
+          <div class="spinner"></div>
+          <div class="loading-text">AI is working its magic…</div>
+          <div class="loading-step" id="loadingStep">Initializing model…</div>
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+
+        <div class="result-placeholder" id="resultPlaceholder">
+          <i class="fas fa-user-circle"></i>
+          <p>Your virtual try-on result<br/>will appear here</p>
+          <p style="margin-top:12px;font-size:.8rem;color:rgba(255,255,255,.2);">
+            1. Upload your photo &nbsp;→&nbsp; 2. Pick an outfit &nbsp;→&nbsp; 3. Click Try-On
+          </p>
+        </div>
+
+        <img id="resultImage" alt="Try-On Result"/>
+        <div class="result-actions" id="resultActions">
+          <button class="action-btn primary" onclick="downloadResult()"><i class="fas fa-download"></i> Download</button>
+          <button class="action-btn" onclick="shareResult()"><i class="fas fa-share-alt"></i> Share</button>
+          <button class="action-btn" onclick="tryAnother()"><i class="fas fa-redo"></i> Try Another</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Cloth Info & Tips -->
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-icon"><i class="fas fa-tshirt"></i></div>
+          <div>
+            <div class="panel-title">Selected Outfit</div>
+            <div class="panel-subtitle">Choose from catalog or upload</div>
+          </div>
+        </div>
+
+        <div class="selected-cloth-preview" id="selectedClothPreview">
+          <img id="selectedClothImg" src="" alt=""/>
+          <div class="selected-cloth-info">
+            <h5 id="selectedClothName">—</h5>
+            <p id="selectedClothBrand">—</p>
+            <p id="selectedClothPrice" style="color:var(--gold);font-weight:700;">—</p>
+          </div>
+        </div>
+
+        <!-- Upload Custom Cloth -->
+        <div class="custom-cloth-section">
+          <div style="font-size:.85rem;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:8px;">
+            <i class="fas fa-plus-circle" style="color:var(--gold)"></i> Upload Your Clothes
+          </div>
+          <div class="upload-zone" id="clothUploadZone" style="padding:20px;">
+            <input type="file" accept="image/*" multiple id="clothFileInput" onchange="handleClothUpload(event)"/>
+            <div class="upload-icon" style="font-size:1.8rem;"><i class="fas fa-plus"></i></div>
+            <div class="upload-text" style="font-size:.8rem;">Add clothing items</div>
+          </div>
+          <div class="uploaded-cloths" id="uploadedCloths"></div>
+        </div>
+
+        <!-- Tips -->
+        <div class="info-card" style="margin-top:16px;">
+          <h4><i class="fas fa-lightbulb"></i> Pro Tips</h4>
+          <ul class="tips-list">
+            <li><i class="fas fa-check"></i> Use clear, front-facing photos</li>
+            <li><i class="fas fa-check"></i> Good lighting = better results</li>
+            <li><i class="fas fa-check"></i> Plain background works best</li>
+            <li><i class="fas fa-check"></i> Full body or waist-up shots</li>
+            <li><i class="fas fa-check"></i> Upload multiple clothes to compare</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /app-grid -->
+
+  <!-- CATALOG SECTION -->
+  <div id="catalog" style="margin-top:32px;">
+    <div class="panel catalog-panel">
+      <div class="panel-header">
+        <div class="panel-icon"><i class="fas fa-store"></i></div>
+        <div>
+          <div class="panel-title">Fashion Catalog</div>
+          <div class="panel-subtitle">Browse &amp; try on from our curated collection — swipe to explore</div>
+        </div>
+      </div>
+
+      <!-- Search -->
+      <div class="search-box">
+        <i class="fas fa-search"></i>
+        <input type="text" placeholder="Search by name, color, brand, style…" id="searchInput" oninput="filterCatalog()"/>
+      </div>
+
+      <!-- Category Tabs -->
+      <div class="catalog-tabs" id="catalogTabs">
+        <button class="tab-btn active" data-cat="all" onclick="filterByCategory('all',this)">All</button>
+        <button class="tab-btn" data-cat="tops" onclick="filterByCategory('tops',this)">Tops</button>
+        <button class="tab-btn" data-cat="dresses" onclick="filterByCategory('dresses',this)">Dresses</button>
+        <button class="tab-btn" data-cat="outerwear" onclick="filterByCategory('outerwear',this)">Outerwear</button>
+        <button class="tab-btn" data-cat="suits" onclick="filterByCategory('suits',this)">Suits</button>
+      </div>
+
+      <!-- Slider -->
+      <div class="cloth-slider-wrapper">
+        <div class="cloth-slider" id="clothSlider"></div>
+      </div>
+      <div class="slider-nav">
+        <button onclick="slideLeft()"><i class="fas fa-chevron-left"></i></button>
+        <button onclick="slideRight()"><i class="fas fa-chevron-right"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="history" style="margin-top:32px;" class="panel">
+    <div class="panel-header">
+      <div class="panel-icon"><i class="fas fa-history"></i></div>
+      <div>
+        <div class="panel-title">Try-On History</div>
+        <div class="panel-subtitle">Your recent virtual fittings</div>
+      </div>
+    </div>
+    <div class="history-grid" id="historyGrid">
+      <div style="color:rgba(255,255,255,.3);font-size:.85rem;">No history yet. Start trying on outfits!</div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Footer -->
+<footer>
+  <p>ZaraFit AI Virtual Try-On &nbsp;|&nbsp; Powered by <span>IDM-VTON</span> &amp; Advanced AI &nbsp;|&nbsp; &copy; 2024</p>
+</footer>
+
+<script>
+/* ────────────────────────────────
+   PARTICLES
+──────────────────────────────── */
+(function(){
+  const container=document.getElementById('particles');
+  const colors=['#e94560','#c9a96e','#ffffff','#4a90d9','#9b59b6'];
+  for(let i=0;i<50;i++){
+    const p=document.createElement('div');
+    p.className='particle';
+    const size=Math.random()*4+2;
+    p.style.cssText=`
+      width:${size}px;height:${size}px;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      left:${Math.random()*100}%;
+      animation-duration:${Math.random()*15+8}s;
+      animation-delay:${Math.random()*10}s;
+    `;
+    container.appendChild(p);
+  }
+})();
+
+/* ────────────────────────────────
+   STATE
+──────────────────────────────── */
+let state={
+  personFile:null,
+  personUrl:null,
+  selectedClothId:null,
+  selectedClothUrl:null,
+  selectedClothFile:null,
+  uploadedCloths:[],
+  catalogItems:[],
+  currentCategory:'all',
+  searchQuery:'',
+  history:[],
+  cameraStream:null,
+  resultHistory:[]
+};
+
+/* ────────────────────────────────
+   TOAST
+──────────────────────────────── */
+function showToast(msg,type='info',duration=3500){
+  const tc=document.getElementById('toastContainer');
+  const t=document.createElement('div');
+  const icons={success:'fa-check-circle',error:'fa-times-circle',info:'fa-info-circle'};
+  t.className=`toast ${type}`;
+  t.innerHTML=`<i class="fas ${icons[type]||icons.info}" style="color:${type==='success'?'#27ae60':type==='error'?'#e94560':'#c9a96e'}"></i><span>${msg}</span>`;
+  tc.appendChild(t);
+  setTimeout(()=>t.classList.add('show'),50);
+  setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.remove(),400);},duration);
+}
+
+/* ────────────────────────────────
+   PERSON UPLOAD
+──────────────────────────────── */
+function handlePersonUpload(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  if(file.size>10*1024*1024){showToast('File too large (max 10MB)','error');return;}
+  state.personFile=file;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const img=document.getElementById('personPreview');
+    img.src=ev.target.result;
+    img.style.display='block';
+    stopCamera();
+    document.getElementById('personInfo').style.display='block';
+    checkReadyState();
+    showToast('Photo uploaded successfully!','success');
+  };
+  reader.readAsDataURL(file);
+}
+
+// Drag & Drop
+const pZone=document.getElementById('personUploadZone');
+pZone.addEventListener('dragover',e=>{e.preventDefault();pZone.classList.add('drag-over');});
+pZone.addEventListener('dragleave',()=>pZone.classList.remove('drag-over'));
+pZone.addEventListener('drop',e=>{
+  e.preventDefault();pZone.classList.remove('drag-over');
+  const file=e.dataTransfer.files[0];
+  if(file){
+    state.personFile=file;
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      document.getElementById('personPreview').src=ev.target.result;
+      document.getElementById('personPreview').style.display='block';
+      document.getElementById('personInfo').style.display='block';
+      checkReadyState();
+      showToast('Photo dropped!','success');
+    };
+    reader.readAsDataURL(file);
+  }
+});
+
+/* ────────────────────────────────
+   CAMERA
+──────────────────────────────── */
+async function toggleCamera(){
+  if(state.cameraStream){stopCamera();return;}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480}});
+    state.cameraStream=stream;
+    const v=document.getElementById('videoPreview');
+    v.srcObject=stream;
+    v.style.display='block';
+    document.getElementById('captureBtn').style.display='block';
+    document.getElementById('cameraToggleBtn').innerHTML='<i class="fas fa-times"></i> Stop Camera';
+    document.getElementById('cameraToggleBtn').classList.add('active');
+    showToast('Camera started','success');
+  }catch(err){
+    showToast('Camera access denied','error');
+  }
+}
+
+function stopCamera(){
+  if(state.cameraStream){
+    state.cameraStream.getTracks().forEach(t=>t.stop());
+    state.cameraStream=null;
+  }
+  document.getElementById('videoPreview').style.display='none';
+  document.getElementById('captureBtn').style.display='none';
+  document.getElementById('cameraToggleBtn').innerHTML='<i class="fas fa-camera"></i> Use Live Camera';
+  document.getElementById('cameraToggleBtn').classList.remove('active');
+}
+
+function captureFrame(){
+  const v=document.getElementById('videoPreview');
+  const canvas=document.createElement('canvas');
+  canvas.width=v.videoWidth||640;canvas.height=v.videoHeight||480;
+  canvas.getContext('2d').drawImage(v,0,0);
+  canvas.toBlob(blob=>{
+    state.personFile=new File([blob],'camera_capture.jpg',{type:'image/jpeg'});
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      document.getElementById('personPreview').src=ev.target.result;
+      document.getElementById('personPreview').style.display='block';
+      document.getElementById('personInfo').style.display='block';
+      checkReadyState();
+      showToast('📸 Photo captured!','success');
+    };
+    reader.readAsDataURL(blob);
+    stopCamera();
+  },'image/jpeg',0.92);
+}
+
+/* ────────────────────────────────
+   CLOTH UPLOAD
+──────────────────────────────── */
+function handleClothUpload(e){
+  const files=Array.from(e.target.files);
+  files.forEach(file=>{
+    if(file.size>10*1024*1024){showToast('File too large','error');return;}
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      const id='custom_'+Date.now()+'_'+Math.random().toString(36).substr(2,5);
+      const item={id,file,url:ev.target.result,name:file.name.replace(/\.[^/.]+$/,'')};
+      state.uploadedCloths.push(item);
+      renderUploadedCloths();
+      selectCloth(id,ev.target.result,file,item.name,'Custom','—');
+      showToast(`${item.name} added!`,'success');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderUploadedCloths(){
+  const c=document.getElementById('uploadedCloths');
+  c.innerHTML='';
+  state.uploadedCloths.forEach(item=>{
+    const div=document.createElement('div');
+    div.className='uploaded-cloth-item'+(state.selectedClothId===item.id?' selected':'');
+    div.id='uc_'+item.id;
+    div.innerHTML=`
+      <img src="${item.url}" alt="${item.name}" title="${item.name}"/>
+      <button class="remove-cloth" onclick="event.stopPropagation();removeCloth('${item.id}')">
+        <i class="fas fa-times"></i>
+      </button>`;
+    div.onclick=()=>selectCloth(item.id,item.url,item.file,item.name,'Custom','—');
+    c.appendChild(div);
+  });
+}
+
+function removeCloth(id){
+  state.uploadedCloths=state.uploadedCloths.filter(i=>i.id!==id);
+  if(state.selectedClothId===id){
+    state.selectedClothId=null;state.selectedClothUrl=null;state.selectedClothFile=null;
+    document.getElementById('selectedClothPreview').style.display='none';
+    checkReadyState();
+  }
+  renderUploadedCloths();
+}
+
+/* ────────────────────────────────
+   CATALOG
+──────────────────────────────── */
+async function loadCatalog(){
+  try{
+    const res=await fetch('/api/catalog');
+    const data=await res.json();
+    state.catalogItems=data.items;
+    renderCatalog(data.items);
+  }catch(e){showToast('Failed to load catalog','error');}
+}
+
+function filterCatalog(){
+  state.searchQuery=document.getElementById('searchInput').value;
+  applyFilters();
+}
+
+function filterByCategory(cat,btn){
+  state.currentCategory=cat;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+
+function applyFilters(){
+  let items=state.catalogItems;
+  if(state.currentCategory!=='all') items=items.filter(i=>i.category===state.currentCategory);
+  if(state.searchQuery){
+    const s=state.searchQuery.toLowerCase();
+    items=items.filter(i=>i.name.toLowerCase().includes(s)||i.color.toLowerCase().includes(s)||
+                          i.brand.toLowerCase().includes(s)||i.tags.some(t=>t.includes(s)));
+  }
+  renderCatalog(items);
+}
+
+function renderCatalog(items){
+  const slider=document.getElementById('clothSlider');
+  slider.innerHTML='';
+  if(items.length===0){
+    slider.innerHTML='<div style="padding:20px;color:rgba(255,255,255,.4);font-size:.9rem;">No items found</div>';
+    return;
+  }
+  items.forEach((item,idx)=>{
+    const card=document.createElement('div');
+    card.className='cloth-card'+(state.selectedClothId===item.id?' selected':'');
+    card.id='cc_'+item.id;
+    card.innerHTML=`
+      <div class="cloth-card-badge">${item.category}</div>
+      <div class="cloth-selected-check"><i class="fas fa-check"></i></div>
+      <img class="cloth-card-img" src="${item.image}" alt="${item.name}" loading="lazy"
+           onerror="this.src='https://placehold.co/180x200/1a1a2e/c9a96e?text=Outfit'"/>
+      <div class="cloth-card-body">
+        <div class="cloth-card-name">${item.name}</div>
+        <div class="cloth-card-brand">${item.brand}</div>
+        <div class="cloth-card-price">${item.price}</div>
+      </div>`;
+    card.onclick=()=>selectCloth(item.id,item.image,null,item.name,item.brand,item.price);
+    slider.appendChild(card);
+  });
+}
+
+function selectCloth(id, url, file, name, brand, price){
+  // Deselect previous
+  document.querySelectorAll('.cloth-card.selected,.uploaded-cloth-item.selected').forEach(el=>{
+    el.classList.remove('selected');
+  });
+  state.selectedClothId=id;
+  state.selectedClothUrl=url;
+  state.selectedClothFile=file||null;
+
+  // Highlight selected
+  const card=document.getElementById('cc_'+id)||document.getElementById('uc_'+id);
+  if(card)card.classList.add('selected');
+
+  // Show preview
+  const preview=document.getElementById('selectedClothPreview');
+  preview.style.display='flex';
+  document.getElementById('selectedClothImg').src=url;
+  document.getElementById('selectedClothName').textContent=name;
+  document.getElementById('selectedClothBrand').textContent=brand||'—';
+  document.getElementById('selectedClothPrice').textContent=price||'—';
+
+  checkReadyState();
+  showToast(`${name} selected!`,'info');
+}
+
+/* ────────────────────────────────
+   SLIDER NAV
+──────────────────────────────── */
+function slideLeft(){document.getElementById('clothSlider').scrollBy({left:-400,behavior:'smooth'});}
+function slideRight(){document.getElementById('clothSlider').scrollBy({left:400,behavior:'smooth'});}
+
+/* ────────────────────────────────
+   CHECK READY
+──────────────────────────────── */
+function checkReadyState(){
+  const ready=!!state.personFile && !!(state.selectedClothId||state.selectedClothUrl);
+  const btn=document.getElementById('tryonBtn');
+  btn.disabled=!ready;
+  if(ready) btn.classList.add('pulse'); else btn.classList.remove('pulse');
+}
+
+/* ────────────────────────────────
+   LOADING ANIMATION
+──────────────────────────────── */
+const LOADING_STEPS=[
+  {text:'Analyzing body pose…',pct:15},
+  {text:'Detecting clothing region…',pct:30},
+  {text:'Removing cloth background…',pct:45},
+  {text:'Warping garment to your body…',pct:60},
+  {text:'Applying realistic lighting…',pct:75},
+  {text:'Blending and color-matching…',pct:88},
+  {text:'Finalizing result…',pct:96}
+];
+let loadingInterval=null;
+let loadingStepIdx=0;
+
+function startLoadingAnimation(){
+  const overlay=document.getElementById('loadingOverlay');
+  overlay.classList.add('active');
+  loadingStepIdx=0;
+  updateLoadingStep();
+  loadingInterval=setInterval(()=>{
+    loadingStepIdx=Math.min(loadingStepIdx+1,LOADING_STEPS.length-1);
+    updateLoadingStep();
+  },2800);
+}
+
+function updateLoadingStep(){
+  const step=LOADING_STEPS[loadingStepIdx];
+  document.getElementById('loadingStep').textContent=step.text;
+  document.getElementById('progressFill').style.width=step.pct+'%';
+}
+
+function stopLoadingAnimation(){
+  if(loadingInterval)clearInterval(loadingInterval);
+  document.getElementById('progressFill').style.width='100%';
+  setTimeout(()=>{
+    document.getElementById('loadingOverlay').classList.remove('active');
+  },400);
+}
+
+/* ────────────────────────────────
+   MAIN TRY-ON
+──────────────────────────────── */
+async function startTryon(){
+  if(!state.personFile){showToast('Please upload or capture your photo first','error');return;}
+  if(!state.selectedClothId && !state.selectedClothUrl){showToast('Please select a clothing item','error');return;}
+
+  document.getElementById('tryonBtn').disabled=true;
+  document.getElementById('resultPlaceholder').style.display='none';
+  document.getElementById('resultImage').style.display='none';
+  document.getElementById('resultActions').style.display='none';
+  startLoadingAnimation();
+
+  try{
+    const fd=new FormData();
+    fd.append('person_image',state.personFile);
+
+    if(state.selectedClothFile){
+      fd.append('cloth_image',state.selectedClothFile);
+    } else if(state.selectedClothId && state.selectedClothId.startsWith('c')){
+      // Catalog item — send cloth_id
+      fd.append('cloth_id',state.selectedClothId);
+    } else if(state.selectedClothUrl){
+      fd.append('cloth_url',state.selectedClothUrl);
+    }
+
+    const res=await fetch('/api/tryon',{method:'POST',body:fd});
+    const data=await res.json();
+
+    stopLoadingAnimation();
+
+    if(data.success){
+      const img=document.getElementById('resultImage');
+      img.src=data.result_image;
+      img.style.display='block';
+      img.onload=()=>{
+        document.getElementById('resultActions').style.display='flex';
+      };
+      // Save to history
+      addToHistory(data.result_image,data.result_id);
+      showToast('🎉 Try-on complete! Looking great!','success',5000);
+    } else {
+      throw new Error(data.detail||'Unknown error');
+    }
+  }catch(err){
+    stopLoadingAnimation();
+    document.getElementById('resultPlaceholder').style.display='block';
+    showToast('Try-on failed: '+err.message,'error');
+    console.error(err);
+  }finally{
+    document.getElementById('tryonBtn').disabled=false;
+  }
+}
+
+/* ────────────────────────────────
+   HISTORY
+──────────────────────────────── */
+function addToHistory(imgSrc,id){
+  state.resultHistory.unshift({src:imgSrc,id});
+  if(state.resultHistory.length>20)state.resultHistory.pop();
+  renderHistory();
+}
+
+function renderHistory(){
+  const grid=document.getElementById('historyGrid');
+  grid.innerHTML='';
+  if(state.resultHistory.length===0){
+    grid.innerHTML='<div style="color:rgba(255,255,255,.3);font-size:.85rem;">No history yet.</div>';
+    return;
+  }
+  state.resultHistory.forEach(item=>{
+    const div=document.createElement('div');
+    div.className='history-item';
+    div.innerHTML=`<img src="${item.src}" alt="Result"/>`;
+    div.onclick=()=>{
+      document.getElementById('resultImage').src=item.src;
+      document.getElementById('resultImage').style.display='block';
+      document.getElementById('resultPlaceholder').style.display='none';
+      document.getElementById('resultActions').style.display='flex';
+      document.querySelector('.hero').scrollIntoView({behavior:'smooth'});
+    };
+    grid.appendChild(div);
+  });
+}
+
+/* ────────────────────────────────
+   RESULT ACTIONS
+──────────────────────────────── */
+function downloadResult(){
+  const img=document.getElementById('resultImage');
+  if(!img.src||img.style.display==='none')return;
+  const a=document.createElement('a');
+  a.href=img.src;
+  a.download='zarafit_tryon_'+Date.now()+'.jpg';
+  a.click();
+  showToast('Downloading…','success');
+}
+
+function shareResult(){
+  if(navigator.share){
+    navigator.share({title:'My ZaraFit Try-On',text:'Check out my virtual outfit from ZaraFit AI!'})
+      .catch(()=>{});
+  } else {
+    navigator.clipboard.writeText(window.location.href);
+    showToast('Link copied to clipboard!','info');
+  }
+}
+
+function tryAnother(){
+  state.selectedClothId=null;state.selectedClothUrl=null;state.selectedClothFile=null;
+  document.querySelectorAll('.cloth-card.selected,.uploaded-cloth-item.selected').forEach(el=>el.classList.remove('selected'));
+  document.getElementById('selectedClothPreview').style.display='none';
+  document.getElementById('resultImage').style.display='none';
+  document.getElementById('resultActions').style.display='none';
+  document.getElementById('resultPlaceholder').style.display='block';
+  checkReadyState();
+  document.getElementById('catalog').scrollIntoView({behavior:'smooth'});
+}
+
+/* ────────────────────────────────
+   MISC
+──────────────────────────────── */
+function scrollToTryon(){
+  document.getElementById('tryon').scrollIntoView({behavior:'smooth'});
+}
+
+/* ────────────────────────────────
+   AUTO-SELECT FIRST CLOTH ON LOAD
+──────────────────────────────── */
+document.addEventListener('DOMContentLoaded',()=>{
+  loadCatalog().then(()=>{
+    // auto-select first catalog item
+    if(state.catalogItems.length>0){
+      const first=state.catalogItems[0];
+      selectCloth(first.id,first.image,null,first.name,first.brand,first.price);
+    }
+  });
+});
+</script>
+</body>
+</html>

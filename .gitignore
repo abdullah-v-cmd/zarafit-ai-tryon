@@ -1,0 +1,17 @@
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+.env
+.dev.vars
+uploads/*.jpg
+uploads/*.png
+uploads/*.jpeg
+logs/
+*.log
+.wrangler/
+dist/
+.venv/
+venv/
+*.egg-info/
+.DS_Store
